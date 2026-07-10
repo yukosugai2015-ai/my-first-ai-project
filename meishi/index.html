@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2b4c7e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="名刺帳">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<title>名刺帳 v1.0</title>
+<style>
+  :root{
+    --navy:#2b4c7e;
+    --navy-d:#213c66;
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --line:#e3e8ef;
+    --text:#1f2733;
+    --sub:#6b7684;
+    --danger:#c0392b;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;
+    -webkit-text-size-adjust:100%;
+  }
+  /* ---- ヘッダー ---- */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:var(--navy);color:#fff;
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
+    display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 2px 6px rgba(0,0,0,.12);
+  }
+  header .title{font-size:19px;font-weight:700;letter-spacing:.02em;}
+  header .ver{font-size:12px;opacity:.75;font-weight:400;margin-left:6px;}
+  header button{
+    background:transparent;border:none;color:#fff;font-size:22px;
+    padding:6px 8px;cursor:pointer;border-radius:8px;
+  }
+  header button:active{background:rgba(255,255,255,.15);}
+  /* ---- 画面共通 ---- */
+  main{max-width:600px;margin:0 auto;padding:12px 14px calc(env(safe-area-inset-bottom) + 90px);}
+  .view{display:none;}
+  .view.active{display:block;}
+  h2.section{font-size:15px;color:var(--sub);margin:18px 2px 8px;font-weight:600;}
+  /* ---- 検索・並び替えバー ---- */
+  .toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+  .search{flex:1;min-width:0;}
+  .search input{
+    width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+    font-size:16px;background:#fff;
+  }
+  .sortbtns{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .sortbtns button{
+    border:none;background:#fff;color:var(--sub);padding:10px 12px;font-size:13px;cursor:pointer;font-weight:600;
+  }
+  .sortbtns button.active{background:var(--navy);color:#fff;}
+  /* ---- 一覧 ---- */
+  .count{font-size:12px;color:var(--sub);margin:2px 4px 10px;}
+  ul.list{list-style:none;margin:0;padding:0;}
+  ul.list li{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 14px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:12px;
+  }
+  ul.list li:active{background:#eef2f7;}
+  .thumb{
+    width:46px;height:46px;border-radius:8px;flex-shrink:0;
+    background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-weight:700;overflow:hidden;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;}
+  .li-body{min-width:0;flex:1;}
+  .li-company{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .li-name{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .li-sub{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .empty{text-align:center;color:var(--sub);padding:50px 20px;font-size:14px;}
+  .empty .big{font-size:44px;margin-bottom:10px;}
+  /* ---- フォーム ---- */
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px;font-weight:600;}
+  .field input,.field textarea{
+    width:100%;padding:12px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:16px;background:#fff;font-family:inherit;
+  }
+  .field textarea{resize:vertical;min-height:70px;}
+  .paste-box{background:#eef3fb;border:1px dashed #a9c1e6;border-radius:var(--radius);padding:12px;margin-bottom:16px;}
+  .paste-box p{margin:0 0 8px;font-size:13px;color:var(--navy-d);}
+  .paste-box textarea{width:100%;min-height:90px;border:1px solid #bcd0ec;border-radius:8px;padding:10px;font-size:14px;font-family:inherit;background:#fff;}
+  .photo-preview{margin-top:8px;}
+  .photo-preview img{max-width:100%;border-radius:10px;border:1px solid var(--line);}
+  /* ---- 詳細 ---- */
+  .detail-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px;}
+  .detail-name{font-size:22px;font-weight:800;}
+  .detail-kana{font-size:13px;color:var(--sub);margin-bottom:2px;}
+  .detail-company{font-size:15px;color:var(--navy-d);font-weight:700;margin-top:6px;}
+  .detail-role{font-size:13px;color:var(--sub);margin-bottom:14px;}
+  .detail-photo{margin:12px 0;}
+  .detail-photo img{max-width:100%;border-radius:10px;border:1px solid var(--line);}
+  .drow{display:flex;padding:11px 0;border-top:1px solid var(--line);align-items:flex-start;gap:10px;}
+  .drow .k{width:70px;flex-shrink:0;font-size:13px;color:var(--sub);padding-top:2px;}
+  .drow .v{flex:1;font-size:16px;word-break:break-word;}
+  .drow .v a{color:var(--navy);text-decoration:none;font-weight:600;}
+  .created{font-size:12px;color:var(--sub);margin-top:14px;text-align:right;}
+  /* ---- ボタン ---- */
+  .btn{
+    display:block;width:100%;padding:15px;border:none;border-radius:12px;
+    font-size:16px;font-weight:700;cursor:pointer;margin-top:10px;
+  }
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-primary:active{background:var(--navy-d);}
+  .btn-sub{background:#fff;color:var(--navy);border:1.5px solid var(--navy);}
+  .btn-danger{background:#fff;color:var(--danger);border:1.5px solid var(--danger);}
+  .btn-ghost{background:#eef2f7;color:var(--text);}
+  .btn-row{display:flex;gap:10px;}
+  .btn-row .btn{margin-top:10px;}
+  /* ---- 設定 ---- */
+  .stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+  .stat .row{display:flex;justify-content:space-between;padding:6px 0;font-size:15px;}
+  .stat .row .lbl{color:var(--sub);}
+  .bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:8px;}
+  .bar > span{display:block;height:100%;background:var(--navy);}
+  /* ---- フローティング追加ボタン ---- */
+  .fab{
+    position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:30;
+    width:60px;height:60px;border-radius:50%;background:var(--navy);color:#fff;border:none;
+    font-size:32px;line-height:1;box-shadow:0 4px 14px rgba(43,76,126,.45);cursor:pointer;
+  }
+  .fab:active{background:var(--navy-d);}
+  /* ---- 下部ナビ ---- */
+  nav.tab{
+    position:fixed;left:0;right:0;bottom:0;z-index:25;
+    background:#fff;border-top:1px solid var(--line);
+    display:flex;padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav.tab button{
+    flex:1;background:none;border:none;padding:10px 0 8px;color:var(--sub);font-size:11px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+  }
+  nav.tab button .ic{font-size:20px;}
+  nav.tab button.active{color:var(--navy);font-weight:700;}
+  .toast{
+    position:fixed;left:50%;bottom:100px;transform:translateX(-50%);
+    background:rgba(30,40,55,.94);color:#fff;padding:11px 20px;border-radius:22px;font-size:14px;
+    z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <div><span class="title">名刺帳</span><span class="ver">v1.0</span></div>
+  <button id="hdrBack" style="display:none" onclick="showList()">‹ 戻る</button>
+</header>
+
+<main>
+  <!-- 一覧画面 -->
+  <section id="view-list" class="view active">
+    <div class="toolbar">
+      <div class="search"><input id="searchInput" type="search" placeholder="🔍 会社名・氏名・部署・メモで検索" oninput="renderList()"></div>
+      <div class="sortbtns">
+        <button id="sortCompany" class="active" onclick="setSort('company')">会社名順</button>
+        <button id="sortKana" onclick="setSort('kana')">ふりがな順</button>
+      </div>
+    </div>
+    <div class="count" id="listCount"></div>
+    <ul class="list" id="cardList"></ul>
+  </section>
+
+  <!-- 登録・編集画面 -->
+  <section id="view-form" class="view">
+    <div class="paste-box" id="pasteBox">
+      <p>📋 <b>貼り付け登録</b>（おすすめ）— JSONコード、または「会社名：○○」形式のテキストを貼り付けて下のボタンを押すと、入力欄に自動で入ります。</p>
+      <textarea id="pasteArea" placeholder='{"company":"株式会社サンプル","name":"山田太郎","tel":"03-1234-5678"} などを貼り付け'></textarea>
+      <button class="btn btn-sub" style="margin-top:8px" onclick="applyPaste()">↓ 入力欄に反映する</button>
+    </div>
+
+    <div class="field"><label>会社名</label><input id="f_company" type="text"></div>
+    <div class="field"><label>氏名</label><input id="f_name" type="text"></div>
+    <div class="field"><label>ふりがな</label><input id="f_kana" type="text"></div>
+    <div class="btn-row" style="display:flex;gap:10px;">
+      <div class="field" style="flex:1;"><label>部署</label><input id="f_dept" type="text"></div>
+      <div class="field" style="flex:1;"><label>役職</label><input id="f_title" type="text"></div>
+    </div>
+    <div class="btn-row" style="display:flex;gap:10px;">
+      <div class="field" style="flex:1;"><label>電話</label><input id="f_tel" type="tel"></div>
+      <div class="field" style="flex:1;"><label>FAX</label><input id="f_fax" type="tel"></div>
+    </div>
+    <div class="field"><label>メール</label><input id="f_email" type="email" autocapitalize="off"></div>
+    <div class="field"><label>住所</label><textarea id="f_addr" rows="2"></textarea></div>
+    <div class="field"><label>メモ</label><textarea id="f_memo" rows="2"></textarea></div>
+
+    <div class="field">
+      <label>名刺の写真（画像として保存・長辺700pxに縮小）</label>
+      <input id="f_photo" type="file" accept="image/*" onchange="handlePhoto(this)">
+      <div class="photo-preview" id="photoPreview"></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="saveCard()">保存する</button>
+    <button class="btn btn-ghost" onclick="showList()">キャンセル</button>
+  </section>
+
+  <!-- 詳細画面 -->
+  <section id="view-detail" class="view">
+    <div class="detail-card" id="detailBody"></div>
+    <div class="btn-row">
+      <button class="btn btn-sub" onclick="editCurrent()">✎ 編集</button>
+      <button class="btn btn-danger" onclick="deleteCurrent()">🗑 削除</button>
+    </div>
+  </section>
+
+  <!-- 設定画面 -->
+  <section id="view-settings" class="view">
+    <h2 class="section">データの状況</h2>
+    <div class="stat" id="statBox"></div>
+
+    <h2 class="section">バックアップ</h2>
+    <button class="btn btn-primary" onclick="exportJSON()">📤 バックアップを書き出す（JSON）</button>
+    <button class="btn btn-sub" onclick="document.getElementById('importFile').click()">📥 バックアップを読み込む</button>
+    <input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importJSON(this)">
+    <p style="font-size:12px;color:var(--sub);margin-top:10px;line-height:1.6;">
+      ※ データはこのスマホの中だけに保存されます（サーバーには送られません）。<br>
+      機種変更やアプリ削除の前に、必ずバックアップを書き出してください。
+    </p>
+
+    <h2 class="section">このアプリについて</h2>
+    <div class="stat">
+      <div class="row"><span class="lbl">アプリ名</span><span>名刺帳</span></div>
+      <div class="row"><span class="lbl">バージョン</span><span>v1.0</span></div>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab" onclick="showForm()">＋</button>
+
+<nav class="tab">
+  <button id="tab-list" class="active" onclick="showList()"><span class="ic">📇</span>一覧</button>
+  <button id="tab-add" onclick="showForm()"><span class="ic">＋</span>登録</button>
+  <button id="tab-settings" onclick="showSettings()"><span class="ic">⚙️</span>設定</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ データ層 ============ */
+const STORE_KEY = 'meishi_cards_v1';
+let cards = load();
+let sortMode = 'company';      // 'company' | 'kana'
+let currentId = null;          // 詳細/編集中のID
+let editingId = null;          // 編集中のID（新規はnull）
+let pendingPhoto = undefined;  // フォームの写真（undefined=変更なし, ''=削除, dataURL=新規）
+
+function load(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch(e){ return []; }
+}
+function persist(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(cards));
+    return true;
+  }catch(e){
+    alert('保存できませんでした。空き容量が不足している可能性があります。\n設定画面から不要な写真付き名刺を減らすか、バックアップを取ってください。');
+    return false;
+  }
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ============ 画面切り替え ============ */
+function setView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  // ヘッダー戻るボタン
+  document.getElementById('hdrBack').style.display = (id==='detail'||id==='form') ? '' : 'none';
+  // FAB は一覧のみ
+  document.getElementById('fab').style.display = (id==='list') ? '' : 'none';
+  // 下部ナビのハイライト
+  document.getElementById('tab-list').classList.toggle('active', id==='list');
+  document.getElementById('tab-add').classList.toggle('active', id==='form');
+  document.getElementById('tab-settings').classList.toggle('active', id==='settings');
+}
+
+function showList(){ setView('list'); renderList(); }
+function showSettings(){ setView('settings'); renderSettings(); }
+
+/* ============ 一覧 ============ */
+function setSort(mode){
+  sortMode = mode;
+  document.getElementById('sortCompany').classList.toggle('active', mode==='company');
+  document.getElementById('sortKana').classList.toggle('active', mode==='kana');
+  renderList();
+}
+
+function renderList(){
+  const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  let items = cards.slice();
+
+  if(q){
+    items = items.filter(c =>
+      [c.company,c.name,c.dept,c.memo].some(v => (v||'').toLowerCase().includes(q))
+    );
+  }
+
+  items.sort((a,b)=>{
+    const key = sortMode==='kana' ? 'kana' : 'company';
+    let av = (a[key]||'') , bv = (b[key]||'');
+    // ふりがな順で ふりがな未入力なら氏名で代替
+    if(sortMode==='kana'){ av = av || a.name || ''; bv = bv || b.name || ''; }
+    else { av = av || a.name || ''; bv = bv || b.name || ''; }
+    return av.localeCompare(bv, 'ja');
+  });
+
+  const ul = document.getElementById('cardList');
+  const cnt = document.getElementById('listCount');
+
+  if(cards.length===0){
+    cnt.textContent = '';
+    ul.innerHTML = '<div class="empty"><div class="big">📇</div>まだ名刺が登録されていません。<br>右下の「＋」から登録してください。</div>';
+    return;
+  }
+  if(items.length===0){
+    cnt.textContent = '検索結果：0件';
+    ul.innerHTML = '<div class="empty">該当する名刺が見つかりません。</div>';
+    return;
+  }
+
+  cnt.textContent = q ? ('検索結果：'+items.length+'件 / 全'+cards.length+'件')
+                      : ('全'+cards.length+'件');
+
+  ul.innerHTML = items.map(c=>{
+    const initial = (c.company||c.name||'？').trim().charAt(0);
+    const thumb = c.image
+      ? `<div class="thumb"><img src="${c.image}" alt=""></div>`
+      : `<div class="thumb">${escapeHtml(initial)}</div>`;
+    const sub = [c.dept,c.title].filter(Boolean).join('・');
+    return `<li onclick="showDetail('${c.id}')">
+      ${thumb}
+      <div class="li-body">
+        <div class="li-company">${escapeHtml(c.company||'')}</div>
+        <div class="li-name">${escapeHtml(c.name||'（氏名なし）')}</div>
+        ${sub?`<div class="li-sub">${escapeHtml(sub)}</div>`:''}
+      </div>
+    </li>`;
+  }).join('');
+}
+
+/* ============ 詳細 ============ */
+function showDetail(id){
+  const c = cards.find(x=>x.id===id);
+  if(!c){ showList(); return; }
+  currentId = id;
+  const rows = [];
+  const add = (k,v,html)=>{ if(v) rows.push(`<div class="drow"><div class="k">${k}</div><div class="v">${html||escapeHtml(v)}</div></div>`); };
+
+  add('部署', c.dept);
+  add('役職', c.title);
+  if(c.tel) add('電話', c.tel, `<a href="tel:${encodeURIComponent(c.tel)}">${escapeHtml(c.tel)}</a>`);
+  if(c.fax) add('FAX', c.fax);
+  if(c.email) add('メール', c.email, `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`);
+  if(c.addr) add('住所', c.addr, escapeHtml(c.addr).replace(/\n/g,'<br>'));
+  if(c.memo) add('メモ', c.memo, escapeHtml(c.memo).replace(/\n/g,'<br>'));
+
+  const photo = c.image ? `<div class="detail-photo"><img src="${c.image}" alt="名刺画像"></div>` : '';
+  const created = c.created ? `<div class="created">登録日：${escapeHtml(c.created)}</div>` : '';
+
+  document.getElementById('detailBody').innerHTML = `
+    ${c.kana?`<div class="detail-kana">${escapeHtml(c.kana)}</div>`:''}
+    <div class="detail-name">${escapeHtml(c.name||'（氏名なし）')}</div>
+    ${c.company?`<div class="detail-company">${escapeHtml(c.company)}</div>`:''}
+    ${photo}
+    ${rows.join('')}
+    ${created}
+  `;
+  setView('detail');
+}
+
+function deleteCurrent(){
+  const c = cards.find(x=>x.id===currentId);
+  if(!c) return;
+  if(!confirm(`「${c.name||c.company||'この名刺'}」を削除します。よろしいですか？`)) return;
+  cards = cards.filter(x=>x.id!==currentId);
+  persist();
+  toast('削除しました');
+  showList();
+}
+
+/* ============ フォーム（登録・編集） ============ */
+const FIELDS = ['company','name','kana','dept','title','tel','fax','email','addr','memo'];
+
+function showForm(){
+  editingId = null;
+  pendingPhoto = undefined;
+  FIELDS.forEach(f => document.getElementById('f_'+f).value = '');
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('f_photo').value = '';
+  document.getElementById('photoPreview').innerHTML = '';
+  document.getElementById('pasteBox').style.display = '';
+  setView('form');
+}
+
+function editCurrent(){
+  const c = cards.find(x=>x.id===currentId);
+  if(!c) return;
+  editingId = c.id;
+  pendingPhoto = undefined;
+  FIELDS.forEach(f => document.getElementById('f_'+f).value = c[f]||'');
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('f_photo').value = '';
+  document.getElementById('pasteBox').style.display = 'none'; // 編集時は貼り付け欄を隠す
+  const pv = document.getElementById('photoPreview');
+  pv.innerHTML = c.image ? `<img src="${c.image}" alt=""><br><button class="btn btn-ghost" style="margin-top:6px" onclick="removePhoto()">写真を削除</button>` : '';
+  setView('form');
+}
+
+function removePhoto(){
+  pendingPhoto = '';
+  document.getElementById('f_photo').value = '';
+  document.getElementById('photoPreview').innerHTML = '<span style="font-size:13px;color:var(--sub)">写真を削除します（保存で確定）</span>';
+}
+
+function saveCard(){
+  const data = {};
+  FIELDS.forEach(f => data[f] = document.getElementById('f_'+f).value.trim());
+
+  if(!data.company && !data.name){
+    alert('会社名か氏名のどちらかは入力してください。');
+    return;
+  }
+
+  if(editingId){
+    const c = cards.find(x=>x.id===editingId);
+    Object.assign(c, data);
+    if(pendingPhoto !== undefined) c.image = pendingPhoto; // '' なら削除
+  }else{
+    const c = Object.assign({
+      id: uid(),
+      image: (pendingPhoto && pendingPhoto!=='') ? pendingPhoto : '',
+      created: todayStr()
+    }, data);
+    cards.push(c);
+    currentId = c.id;
+  }
+  if(persist()){
+    toast(editingId ? '更新しました' : '登録しました');
+    showList();
+  }
+}
+
+/* ---- 貼り付け解析 ---- */
+const LABEL_MAP = {
+  '会社名':'company','会社':'company','社名':'company','企業名':'company','company':'company',
+  '氏名':'name','名前':'name','お名前':'name','担当者':'name','担当':'name','name':'name',
+  'ふりがな':'kana','フリガナ':'kana','よみ':'kana','読み':'kana','カナ':'kana','かな':'kana','kana':'kana',
+  '部署':'dept','部門':'dept','所属':'dept','課':'dept','dept':'dept','division':'dept',
+  '役職':'title','肩書':'title','肩書き':'title','title':'title',
+  '電話':'tel','電話番号':'tel','tel':'tel','ｔｅｌ':'tel','携帯':'tel','携帯電話':'tel','phone':'tel',
+  'fax':'fax','ファックス':'fax','ファクス':'fax','ｆａｘ':'fax',
+  'メール':'email','メールアドレス':'email','mail':'email','email':'email','e-mail':'email','ｅ－ｍａｉｌ':'email',
+  '住所':'addr','所在地':'addr','address':'addr','addr':'addr',
+  'メモ':'memo','備考':'memo','note':'memo','memo':'memo'
+};
+
+function applyPaste(){
+  const raw = document.getElementById('pasteArea').value.trim();
+  if(!raw){ toast('貼り付け欄が空です'); return; }
+  let parsed = null;
+
+  // 1) JSONとして解釈を試みる
+  try{
+    const obj = JSON.parse(raw);
+    if(obj && typeof obj === 'object' && !Array.isArray(obj)) parsed = obj;
+  }catch(e){ /* JSONでなければ次へ */ }
+
+  // 2) 行形式（会社名：○○）として解釈
+  if(!parsed){
+    parsed = parseLines(raw);
+  }
+
+  if(!parsed || Object.keys(parsed).length===0){
+    toast('うまく読み取れませんでした。手入力してください');
+    return;
+  }
+
+  let filled = 0;
+  FIELDS.forEach(f=>{
+    if(parsed[f] !== undefined && parsed[f] !== null && String(parsed[f]).trim() !== ''){
+      document.getElementById('f_'+f).value = String(parsed[f]).trim();
+      filled++;
+    }
+  });
+  toast(filled>0 ? (filled+'項目を反映しました') : '該当する項目がありませんでした');
+}
+
+function parseLines(text){
+  const out = {};
+  const lines = text.split(/\r?\n/);
+  for(let line of lines){
+    line = line.trim();
+    if(!line) continue;
+    // 「ラベル：値」または「ラベル: 値」を分割（最初の区切りのみ）
+    const m = line.match(/^\s*([^:：]+)\s*[:：]\s*(.+)$/);
+    if(!m) continue;
+    let label = m[1].trim().toLowerCase().replace(/\s+/g,'');
+    const val = m[2].trim();
+    const key = LABEL_MAP[label];
+    if(key && !out[key]) out[key] = val;
+  }
+  return out;
+}
+
+/* ---- 写真：長辺700pxに縮小 ---- */
+function handlePhoto(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const MAX = 700;
+      let {width:w, height:h} = img;
+      if(w > h && w > MAX){ h = Math.round(h*MAX/w); w = MAX; }
+      else if(h >= w && h > MAX){ w = Math.round(w*MAX/h); h = MAX; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const dataURL = canvas.toDataURL('image/jpeg', 0.72);
+      pendingPhoto = dataURL;
+      document.getElementById('photoPreview').innerHTML = `<img src="${dataURL}" alt="プレビュー">`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ============ 設定 ============ */
+function renderSettings(){
+  const json = JSON.stringify(cards);
+  const bytes = new Blob([json]).size;
+  const LIMIT = 5 * 1024 * 1024; // localStorage 目安 5MB
+  const pct = Math.min(100, Math.round(bytes/LIMIT*100));
+  const withPhoto = cards.filter(c=>c.image).length;
+  document.getElementById('statBox').innerHTML = `
+    <div class="row"><span class="lbl">登録件数</span><span><b>${cards.length}</b> 件</span></div>
+    <div class="row"><span class="lbl">うち写真あり</span><span>${withPhoto} 件</span></div>
+    <div class="row"><span class="lbl">使用容量</span><span>${formatBytes(bytes)} <span style="color:var(--sub);font-size:12px">/ 約5MB</span></span></div>
+    <div class="bar"><span style="width:${pct}%"></span></div>
+  `;
+}
+
+function exportJSON(){
+  const json = JSON.stringify(cards, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  a.href = url;
+  a.download = `名刺帳_backup_${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('バックアップを書き出しました');
+}
+
+function importJSON(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!Array.isArray(data)) throw new Error('形式が違います');
+      if(!confirm(`${data.length}件のデータを読み込みます。\n「OK」＝現在のデータに追加\n「キャンセル」＝中止`)) return;
+      // ID重複を避けつつ追加
+      let added = 0;
+      data.forEach(item=>{
+        if(item && typeof item==='object'){
+          const c = Object.assign({id:uid(), created: todayStr()}, item);
+          if(!c.id) c.id = uid();
+          // 既存IDと衝突したら振り直し
+          if(cards.some(x=>x.id===c.id)) c.id = uid();
+          cards.push(c); added++;
+        }
+      });
+      persist();
+      toast(added+'件を読み込みました');
+      renderSettings();
+    }catch(err){
+      alert('読み込めませんでした。バックアップ用のJSONファイルを選んでください。');
+    }finally{
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============ 補助 ============ */
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatBytes(b){
+  if(b < 1024) return b + ' B';
+  if(b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(2) + ' MB';
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ============ 起動 ============ */
+renderList();
+
+// Service Worker 登録（オフライン対応）
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
